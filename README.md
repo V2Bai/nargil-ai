@@ -15,4 +15,4 @@ and pending runs are kept in memory.
 The coconut photographs were generated for this demo. The clips are silent
 six-second motion studies made from those photographs. They are included for
 use and redistribution with the demo. `licenses/` includes the third-party
-notices for Vazirmatn (SIL OFL), Lucide (ISC), React, React DOM and Scheduler (MIT).
+notices for Vazirmatn (SIL OFL), React, React DOM and Scheduler (MIT).
