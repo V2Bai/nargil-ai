@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CircleHelp, Coins, Folder, ImageIcon,
-  Leaf, LockKeyhole, PanelTop, Pause, Play, PlaySquare, SquarePen, Waves, X,
+  Leaf, LockKeyhole, PlaySquare, SquarePen, Waves, X,
 } from './icons.tsx';
+import { imageModels, videoModels } from './catalog.ts';
+import { Clip } from './clip.tsx';
 import { LandingVisual } from './landing-motion.tsx';
-import { OptionSelect, type Choice } from './option-select.tsx';
+import { StudioOptions } from './studio-options.tsx';
 import { initialPrompt, scenes } from './fixtures.ts';
 import { acceptEstimate, estimateDraft } from './demo.ts';
-import { outputKey, promptLimit, readLedger, sceneIds, type Draft, type Estimate, type Ledger, type Medium, type Output } from './domain.ts';
+import { outputKey, promptLimit, readLedger, type Draft, type ImageDraft, type VideoDraft, type Estimate, type Ledger, type Medium, type Output } from './domain.ts';
 
 const asset = (file: string) => import.meta.env.BASE_URL + 'assets/' + file;
 const faNumber = (number: number) => number.toLocaleString('fa-IR');
@@ -28,30 +30,6 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
   </a>;
 }
 
-function Clip({ scene, stage = false }: { scene: Output['scene']; stage?: boolean }) {
-  const media = scenes[scene];
-  const player = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
-  const playControl = <button type="button" className="clip-toggle" disabled={unavailable} onClick={() => {
-    const video = player.current;
-    if (!video) return;
-    if (video.paused) void video.play().catch(() => setUnavailable(true));
-    else video.pause();
-  }}>{playing ? <Pause size={16} /> : <Play size={16} />}{playing ? 'مکث' : 'پخش نمونه'}</button>;
-  return <>
-    {stage && <figcaption className="video-bar">
-      <span>{media.title} <small>ویدیوی نمونهٔ بی‌صدا</small></span>
-      {playControl}
-    </figcaption>}
-    <video ref={player} className={stage ? 'stage-media' : undefined} controls playsInline preload="metadata"
-      poster={asset(media.photo)} src={asset(media.clip)} aria-label={media.title + '، ویدیوی نمونهٔ بی‌صدا'}
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-      onError={() => setUnavailable(true)} />
-    {!stage && playControl}
-    {unavailable && <span className="clip-error" role="status">پخش نمونه ممکن نشد.</span>}
-  </>;
-}
 
 function Landing() {
   return <div className="landing">
@@ -163,8 +141,8 @@ function ProofRail({ outputs, selected, library, reveal, onPick }: {
   </section>;
 }
 
-function QuoteDialog({ quote, balance, onCancel, onConfirm }: {
-  quote: Estimate; balance: number; onCancel: () => void; onConfirm: () => void;
+function QuoteDialog({ quote, balance, model, onCancel, onConfirm }: {
+  quote: Estimate; balance: number; model: string; onCancel: () => void; onConfirm: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -177,6 +155,7 @@ function QuoteDialog({ quote, balance, onCancel, onConfirm }: {
     onCancel={event => { event.preventDefault(); onCancel(); }}>
     <header><h2 id="quote-title">برآورد نمونه</h2><button type="button" className="icon-button" aria-label="بستن برآورد" onClick={onCancel}><X size={23} /></button></header>
     <dl>
+      <div><dt>مدل</dt><dd><bdi dir="ltr" lang="en">{model}</bdi></dd></div>
       <div><dt>هزینهٔ نمونه</dt><dd>{faNumber(quote.cost)} اعتبار</dd></div>
       <div><dt>اعتبار نمونهٔ در دسترس</dt><dd>{faNumber(balance)} اعتبار</dd></div>
     </dl>
@@ -196,26 +175,16 @@ function revealPreview(panel: HTMLElement | null) {
   if (top < 0 || bottom > window.innerHeight) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
-const resolutionChoices: readonly Choice<'1k' | '2k'>[] = [
-  { value: '1k', label: '۱K', direction: 'ltr' }, { value: '2k', label: '۲K', direction: 'ltr' },
-];
-const videoModes: readonly Choice<'text' | 'frame'>[] = [
-  { value: 'text', label: 'از متن' }, { value: 'frame', label: 'از تصویر آغازین' },
-];
-const frameChoices: readonly Choice<'' | typeof sceneIds[number]>[] = [
-  { value: '', label: 'انتخاب تصویر…' },
-  ...sceneIds.map(value => ({ value, label: scenes[value].title })),
-];
-const errorLabels = { prompt: 'برای ساخت، یک شرح کوتاه بنویس.', frame: 'ابتدا یک تصویر برای فریم اول انتخاب کن.' };
+const errorLabels = { prompt: 'برای ساخت، یک شرح کوتاه بنویس.', frame: 'ابتدا یک تصویر برای فریم اول انتخاب کن.', settings: 'تنظیمات این مدل را دوباره انتخاب کن.' };
 
 function Studio({ view }: { view: StudioView }) {
   const [ledger, setLedger] = useState(() => {
     try { return readLedger(JSON.parse(window.localStorage.getItem(balanceStorage) ?? 'null')); }
     catch { return readLedger(null); }
   });
-  const [imageDraft, setImageDraft] = useState<Extract<Draft, { kind: 'image' }>>({ kind: 'image', prompt: initialPrompt, resolution: '1k' });
-  const [videoDraft, setVideoDraft] = useState<Extract<Draft, { kind: 'video' }>>({
-    kind: 'video', prompt: 'نور گرم غروب روی نارگیل و حرکت آرام دوربین', mode: 'text', frame: null,
+  const [imageDraft, setImageDraft] = useState<ImageDraft>({ kind: 'image', prompt: initialPrompt, model: 'banana', resolution: '1k' });
+  const [videoDraft, setVideoDraft] = useState<VideoDraft>({
+    kind: 'video', prompt: 'نور گرم غروب روی نارگیل و حرکت آرام دوربین', model: 'grok', mode: 'text', duration: '6', resolution: '480p', ratio: 'auto',
   });
   const [imagePick, setImagePick] = useState<Output>({ kind: 'image', scene: 'amber' });
   const [videoPick, setVideoPick] = useState<Output>({ kind: 'video', scene: 'amber' });
@@ -231,6 +200,7 @@ function Studio({ view }: { view: StudioView }) {
   const progress = useRef<HTMLParagraphElement>(null);
   const settings = useRef<HTMLDetailsElement>(null);
   const preview = useRef<HTMLElement>(null);
+  const pendingReveal = useRef<string | null>(null);
   const draft = view === 'video' ? videoDraft : imageDraft;
   const error = issue?.kind === view ? issue.text : '';
   const activeQuote = quote?.output.kind === view ? quote : null;
@@ -250,6 +220,7 @@ function Studio({ view }: { view: StudioView }) {
   useEffect(() => {
     activeView.current = view;
     setMotion(null);
+    setQuote(null);
   }, [view]);
 
   useEffect(() => {
@@ -273,13 +244,27 @@ function Studio({ view }: { view: StudioView }) {
       if (activeView.current === job.output.kind || activeView.current === 'assets') {
         setMotion({ key: outputKey(job.output), view: activeView.current, reveal: 'completion' });
       }
-      if (focusWasOnProgress) requestAnimationFrame(() => {
-        const panel = preview.current;
-        if (panel?.dataset.output === outputKey(job.output)) revealPreview(panel);
-      });
+      pendingReveal.current = focusWasOnProgress ? outputKey(job.output) : null;
     }, 1350);
     return () => window.clearTimeout(timer);
   }, [job]);
+
+  useEffect(() => {
+    const key = pendingReveal.current;
+    const panel = preview.current;
+    pendingReveal.current = null;
+    if (ready && key && panel?.dataset.output === key && document.activeElement === progress.current) {
+      revealPreview(panel);
+    }
+  }, [ready]);
+
+  function updateDraft(next: Draft) {
+    setQuote(null);
+    setIssue(null);
+    setReady(null);
+    if (next.kind === 'image') setImageDraft(next);
+    else setVideoDraft(next);
+  }
 
   function cancelQuote() {
     setQuote(null);
@@ -319,38 +304,21 @@ function Studio({ view }: { view: StudioView }) {
           if (result.reason === 'prompt') prompt.current?.focus();
           else {
             if (settings.current) settings.current.open = true;
-            settings.current?.querySelector<HTMLButtonElement>('[data-frame]')?.focus();
+            settings.current?.querySelector<HTMLButtonElement>(result.reason === 'frame' ? '[data-frame]' : '.option-trigger')?.focus();
           }
         }
       }}>
         <div className="dock-head">
           <details className="model-menu" ref={settings} key={view}>
             <summary><span>مدل</span><ChevronDown size={22} /></summary>
-            <div className="model-popover">
-              <p><PanelTop size={16} /> {view === 'video' ? 'مدل ویدیو · نمونهٔ شش‌ثانیه‌ای' : 'مدل تصویر · نمونه'}</p>
-              {view === 'image'
-                ? <OptionSelect label="وضوح تصویر" value={imageDraft.resolution} items={resolutionChoices}
-                    disabled={!!job} onChange={resolution => setImageDraft({ ...imageDraft, resolution })} />
-                : <>
-                  <OptionSelect label="شیوهٔ ساخت" value={videoDraft.mode} items={videoModes}
-                    disabled={!!job} onChange={mode => { setIssue(null); setVideoDraft({ ...videoDraft, mode }); }} />
-                  {videoDraft.mode === 'frame' && <OptionSelect label="تصویر آغازین" value={videoDraft.frame ?? ''}
-                    items={frameChoices} frame disabled={!!job}
-                    onChange={value => { setIssue(null); setVideoDraft({ ...videoDraft, frame: value || null }); }} />}
-                </>}
-            </div>
+            <StudioOptions draft={draft} disabled={!!job} onChange={updateDraft} />
           </details>
           <label className="prompt-label" htmlFor="prompt"><SquarePen size={23} /> {view === 'video' ? 'شرح ویدیو' : 'شرح تصویر'}</label>
         </div>
         <div className="prompt-row">
           <textarea id="prompt" ref={prompt} dir="auto" rows={2} maxLength={promptLimit} value={draft.prompt}
             placeholder="چه چیزی توی ذهنت هست؟" aria-describedby={error ? 'draft-error' : undefined}
-            onChange={event => {
-              const value = event.target.value;
-              setIssue(null); setReady(null);
-              if (view === 'video') setVideoDraft({ ...videoDraft, prompt: value });
-              else setImageDraft({ ...imageDraft, prompt: value });
-            }} />
+            disabled={!!job} onChange={event => updateDraft({ ...draft, prompt: event.target.value })} />
           <button ref={action} type="submit" className="action generate" disabled={job !== null} aria-label={view === 'video' ? 'ساخت ویدیو، دیدن برآورد' : 'ساخت تصویر، دیدن برآورد'}>
             {view === 'video' ? 'ساخت ویدیو' : 'ساخت تصویر'}
           </button>
@@ -366,7 +334,8 @@ function Studio({ view }: { view: StudioView }) {
       </form>}
     </main>
     <ProofRail outputs={visible} selected={selected} library={view === 'assets'} reveal={reveal} onPick={choose} />
-    {activeQuote && isComposer && <QuoteDialog quote={activeQuote} balance={ledger.balance} onCancel={cancelQuote} onConfirm={confirmQuote} />}
+    {activeQuote && isComposer && <QuoteDialog quote={activeQuote} balance={ledger.balance}
+      model={draft.kind === 'image' ? imageModels[draft.model].name : videoModels[draft.model].name} onCancel={cancelQuote} onConfirm={confirmQuote} />}
   </div>;
 }
 

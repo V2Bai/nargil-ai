@@ -1,10 +1,15 @@
+import type { ImageModel, ImageResolution, VideoDuration, VideoRatio, VideoResolution } from './catalog.ts';
+
 export const sceneIds = ['amber', 'whole', 'slices'] as const;
 export type Scene = typeof sceneIds[number];
 export type Medium = 'image' | 'video';
 
-export type Draft =
-  | { kind: 'image'; prompt: string; resolution: '1k' | '2k' }
-  | { kind: 'video'; prompt: string; mode: 'text' | 'frame'; frame: Scene | null };
+export type ImageDraft = { kind: 'image'; prompt: string; model: ImageModel; resolution: ImageResolution };
+export type VideoDraft =
+  | { kind: 'video'; prompt: string; model: 'grok'; mode: 'text'; duration: VideoDuration; resolution: VideoResolution; ratio: VideoRatio }
+  | { kind: 'video'; prompt: string; model: 'grok'; mode: 'frame'; duration: VideoDuration; resolution: VideoResolution; frame: Scene | null }
+  | { kind: 'video'; prompt: string; model: 'veo'; mode: 'text'; duration: VideoDuration };
+export type Draft = ImageDraft | VideoDraft;
 
 export type Output = { kind: Medium; scene: Scene };
 export type Ledger = { balance: number; history: Output[] };

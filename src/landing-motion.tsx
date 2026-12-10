@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AnimationEvent } from 'react';
-import { ImageIcon, PlaySquare, Replay } from './icons.tsx';
+import { ImageIcon, PlaySquare, Replay, X } from './icons.tsx';
+import { Clip } from './clip.tsx';
 import { scenes } from './fixtures.ts';
 
 const seenKey = 'nargil-shell-opening-v1';
@@ -22,9 +23,37 @@ function enoughHeroVisible(hero: HTMLElement) {
   return visibleWidth * visibleHeight >= width * height * visibleFraction && width > 0 && height > 0;
 }
 
+type Proof = 'image' | 'video';
+
+function ProofPreview({ proof, onClose }: { proof: Proof; onClose: () => void }) {
+  const panel = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = panel.current;
+    dialog?.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
+
+  return <dialog className="quote-dialog proof-preview" ref={panel} aria-labelledby="proof-title"
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <header>
+      <h2 id="proof-title">{proof === 'image' ? 'نمونهٔ تصویر' : 'نمونهٔ ویدیو'}</h2>
+      <button type="button" className="icon-button" aria-label="بستن پیش‌نمایش" autoFocus onClick={onClose}><X size={23} /></button>
+    </header>
+    <figure className="hero-preview-media">
+      {proof === 'image'
+        ? <img src={asset(scenes.whole.photo)} alt={scenes.whole.alt} />
+        : <Clip scene="slices" />}
+    </figure>
+    <p>نمونهٔ آمادهٔ نارگیل</p>
+  </dialog>;
+}
+
 export function LandingVisual() {
   const hero = useRef<HTMLAnchorElement>(null);
   const photo = useRef<HTMLImageElement>(null);
+  const proofTrigger = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [preview, setPreview] = useState<Proof | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => matchMedia(motionPreference).matches);
   const [ready, setReady] = useState(false);
   const [opening, setOpening] = useState<'auto' | 'replay' | null>(null);
@@ -56,21 +85,25 @@ export function LandingVisual() {
   }, [reducedMotion]);
 
   useEffect(() => {
-    if (!ready || reducedMotion || opening || hasSeenOpening() || !hero.current) return;
+    if (reducedMotion || !hero.current) return;
     const artwork = hero.current;
-    function considerOpening() {
-      if (document.visibilityState === 'visible' && enoughHeroVisible(artwork) && !hasSeenOpening()) {
-        setOpening(current => current ?? 'auto');
-      }
+    function updateVisibility() {
+      setVisible(document.visibilityState === 'visible' && enoughHeroVisible(artwork));
     }
-    const observer = new IntersectionObserver(considerOpening, { threshold: visibleFraction });
+    const observer = new IntersectionObserver(updateVisibility, { threshold: visibleFraction });
     observer.observe(artwork);
-    document.addEventListener('visibilitychange', considerOpening);
+    document.addEventListener('visibilitychange', updateVisibility);
     return () => {
       observer.disconnect();
-      document.removeEventListener('visibilitychange', considerOpening);
+      document.removeEventListener('visibilitychange', updateVisibility);
     };
-  }, [ready, reducedMotion, opening]);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (ready && visible && !reducedMotion && !preview && !hasSeenOpening()) {
+      setOpening(current => current ?? 'auto');
+    }
+  }, [ready, visible, reducedMotion, preview]);
 
   function onLidStart(event: AnimationEvent<HTMLImageElement>) {
     if (event.animationName !== 'shell-lift' || !opening || !hero.current) return;
@@ -83,17 +116,40 @@ export function LandingVisual() {
     catch { /* The document flag still prevents automatic replay on route return. */ }
   }
 
+  const ambient = ready && hasSeenOpening() && !reducedMotion;
+  function closePreview() {
+    setPreview(null);
+    requestAnimationFrame(() => proofTrigger.current?.focus({ preventScroll: true }));
+  }
+
   return <div className="intro-artwork">
-    <a className="intro-visual" ref={hero} data-opening={opening || undefined} href="#samples" aria-label="دیدن نمونه‌های تصویر و ویدیو">
-      <img className="hero-art" ref={photo} src={asset(scenes.amber.photo)} alt={scenes.amber.alt} fetchPriority="high" />
-      {opening && !reducedMotion && <span className="hero-effects" aria-hidden="true">
-        <img className="hero-lid" src={lidSource} alt=""
-          onAnimationStart={onLidStart} onAnimationEnd={() => setOpening(null)} />
-      </span>}
-      <span className="paper paper-back"><img src={asset(scenes.slices.proof)} alt="" /><PlaySquare size={18} /></span>
-      <span className="paper paper-front"><img src={asset(scenes.whole.proof)} alt="" /><ImageIcon size={18} /></span>
-    </a>
-    {ready && !reducedMotion && <button className="hero-replay" type="button" aria-disabled={opening !== null}
-      onClick={() => setOpening(current => current ?? 'replay')}><Replay size={17} /> بازپخش باز شدن نارگیل</button>}
+    <div className="hero-stage" data-opening={opening || undefined} data-proof={preview || undefined}>
+      <a className="intro-visual" ref={hero} href="#samples" aria-label="دیدن نمونه‌های تصویر و ویدیو">
+        <span className="hero-photo">
+          <img className="hero-art" ref={photo} src={asset(scenes.amber.photo)} alt={scenes.amber.alt} fetchPriority="high" />
+          {ambient && <span className="hero-shadow" aria-hidden="true"
+            data-drifting={visible && !opening && !preview ? '' : undefined} />}
+        </span>
+        {opening && !reducedMotion && <span className="hero-effects" aria-hidden="true">
+          <img className="hero-lid" src={lidSource} alt=""
+            onAnimationStart={onLidStart} onAnimationEnd={() => setOpening(null)} />
+        </span>}
+      </a>
+      {([
+        { kind: 'video', className: 'paper-back', label: 'نمونهٔ ویدیو', info: scenes.slices, Icon: PlaySquare },
+        { kind: 'image', className: 'paper-front', label: 'نمونهٔ تصویر', info: scenes.whole, Icon: ImageIcon },
+      ] as const).map(({ kind, className, label, info, Icon }) =>
+        <button key={kind} type="button" className={'paper ' + className} aria-haspopup="dialog"
+          aria-expanded={preview === kind} onClick={event => {
+            proofTrigger.current = event.currentTarget;
+            setOpening(null);
+            setPreview(kind);
+          }}>
+          <img src={asset(info.proof)} alt="" /><span><Icon size={15} />{label}</span>
+        </button>)}
+      {ready && !reducedMotion && <button className="hero-replay" type="button" aria-disabled={opening !== null}
+        onClick={() => setOpening(current => current ?? 'replay')}><Replay size={17} /> بازپخش باز شدن نارگیل</button>}
+    </div>
+    {preview && <ProofPreview proof={preview} onClose={closePreview} />}
   </div>;
 }
