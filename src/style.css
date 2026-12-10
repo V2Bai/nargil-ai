@@ -430,18 +430,6 @@ button, a, textarea, select, summary { -webkit-tap-highlight-color: transparent;
 .hero-photo { position: absolute; inset: 0; border-radius: inherit; overflow: clip; }
 .intro-visual { box-shadow: 0 23px 56px #1b0a06b8; }
 .hero-photo .hero-art { border-radius: inherit; box-shadow: none; transition: transform .42s ease; }
-.hero-shadow {
-  position: absolute; inset: -15%; pointer-events: none;
-  background: linear-gradient(145deg, transparent 16%, #ffc28a44 38%, transparent 63%),
-    repeating-linear-gradient(142deg, transparent 0 7%, #180b0354 8% 9.5%, transparent 10.5% 17%);
-  mask-image: radial-gradient(ellipse at 17% 22%, #000 0 10%, #0009 26%, transparent 64%);
-  opacity: .24; animation: palm-drift 18s ease-in-out infinite alternate paused;
-}
-.hero-shadow[data-drifting] { animation-play-state: running; }
-@keyframes palm-drift {
-  from { transform: translate(-3%, -2%) rotate(-6deg); }
-  to { transform: translate(4%, 3%) rotate(3deg); }
-}
 .hero-stage .paper {
   z-index: 3; display: grid; gap: 3px; padding: 5px; border: 1px solid #efd4a7; color: #3c1c0e;
   text-align: start; min-height: 44px;
@@ -466,10 +454,22 @@ button, a, textarea, select, summary { -webkit-tap-highlight-color: transparent;
 .model-popover .catalog-note svg { flex: none; }
 .option-trigger span, .option-list li span { min-width: 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
-  .hero-shadow { display: none; }
   .hero-stage[data-proof] .hero-art { transform: none; }
 }
 .catalog-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
 .catalog-presets button { min-height: 44px; padding: 4px 8px; font-size: .8rem; }
 .catalog-presets button[aria-pressed=true] { border-color: #ffba73; background: #65391f; }
 .quote-dialog dd { max-width: 68%; text-align: end; overflow-wrap: anywhere; }
+
+/* The photo stays still while the two proofs travel in different directions. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-stage:not([data-opening]) .paper-front {
+    translate: calc(4px * var(--proof-spread, 0)) calc(-26px * var(--proof-spread, 0));
+  }
+  .hero-stage:not([data-opening]) .paper-back {
+    translate: calc(32px * var(--proof-spread, 0)) calc(8px * var(--proof-spread, 0));
+  }
+  .sample-slot[data-arrival=settled] .sample { transition: translate .48s cubic-bezier(.19,.72,.31,1); }
+  .sample-slot[data-arrival=waiting] .sample:not(:focus-within) { translate: 0 32px; }
+  .sample-slot[data-arrival=settled]:nth-child(2) .sample { transition-delay: .09s; }
+}

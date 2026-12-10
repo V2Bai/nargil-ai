@@ -28,3 +28,6 @@ export const LockKeyhole = glyph(<><rect x="5" y="10" width="14" height="11" rx=
 export const CircleHelp = glyph(<><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /><path d="M9.8 9a2.2 2.2 0 1 1 3.2 2c-.6.3-1 .9-1 1.7m0 3.4h.01" /></>);
 export const PanelTop = glyph(<><rect x="3.5" y="4.5" width="17" height="15" rx="4" /><path d="M4 9.4h16m-12 4h3.5" /></>);
 export const SquarePen = glyph(<path d="M10 5H7.5C5.5 5 4 6.5 4 8.5v8C4 18.5 5.5 20 7.5 20h8c2 0 3.5-1.5 3.5-3.5V14m-8.4-.4.5-3.4 6.6-6.6a1.7 1.7 0 0 1 2.4 2.4l-6.6 6.6Z" />);
+
+export const Sun = glyph(<><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></>);
+export const Moon = glyph(<path d="M20.8 15.1A8.9 8.9 0 0 1 8.9 3.2a8.9 8.9 0 1 0 11.9 11.9Z"/>);

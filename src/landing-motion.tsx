@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type AnimationEvent } from 'react';
 import { ImageIcon, PlaySquare, Replay, X } from './icons.tsx';
 import { Clip } from './clip.tsx';
+import { useProofSpread } from './scroll-motion.ts';
 import { scenes } from './fixtures.ts';
 
 const seenKey = 'nargil-shell-opening-v1';
@@ -57,6 +58,9 @@ export function LandingVisual() {
   const [reducedMotion, setReducedMotion] = useState(() => matchMedia(motionPreference).matches);
   const [ready, setReady] = useState(false);
   const [opening, setOpening] = useState<'auto' | 'replay' | null>(null);
+  const [capUnavailable, setCapUnavailable] = useState(false);
+  const stage = useProofSpread(visible && !reducedMotion && !opening && !preview
+    && ((ready && hasSeenOpening()) || capUnavailable), opening !== null);
 
   useEffect(() => {
     const preference = matchMedia(motionPreference);
@@ -80,7 +84,7 @@ export function LandingVisual() {
     cap.src = lidSource;
     Promise.all([photo.current.decode(), cap.decode()]).then(() => {
       if (active) setReady(true);
-    }, () => { /* Keep the open composition and sample link usable if an image fails. */ });
+    }, () => { if (active) setCapUnavailable(true); });
     return () => { active = false; };
   }, [reducedMotion]);
 
@@ -116,19 +120,16 @@ export function LandingVisual() {
     catch { /* The document flag still prevents automatic replay on route return. */ }
   }
 
-  const ambient = ready && hasSeenOpening() && !reducedMotion;
   function closePreview() {
     setPreview(null);
     requestAnimationFrame(() => proofTrigger.current?.focus({ preventScroll: true }));
   }
 
   return <div className="intro-artwork">
-    <div className="hero-stage" data-opening={opening || undefined} data-proof={preview || undefined}>
+    <div className="hero-stage" ref={stage} data-opening={opening || undefined} data-proof={preview || undefined}>
       <a className="intro-visual" ref={hero} href="#samples" aria-label="دیدن نمونه‌های تصویر و ویدیو">
         <span className="hero-photo">
           <img className="hero-art" ref={photo} src={asset(scenes.amber.photo)} alt={scenes.amber.alt} fetchPriority="high" />
-          {ambient && <span className="hero-shadow" aria-hidden="true"
-            data-drifting={visible && !opening && !preview ? '' : undefined} />}
         </span>
         {opening && !reducedMotion && <span className="hero-effects" aria-hidden="true">
           <img className="hero-lid" src={lidSource} alt=""

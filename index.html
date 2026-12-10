@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#241006" />
+    <script>
+      try {
+        if (localStorage.getItem('nargil-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').content = '#fff5e7';
+        }
+      } catch {}
+    </script>
     <link rel="icon" href="/assets/favicon.webp" type="image/webp" />
     <meta name="description" content="نارگیل، نمونهٔ آفلاین یک استودیوی خلاق برای ساخت تصویر و ویدیو." />
     <title>نارگیل | Nargil AI</title>

@@ -5,6 +5,8 @@ import {
 } from './icons.tsx';
 import { imageModels, videoModels } from './catalog.ts';
 import { Clip } from './clip.tsx';
+import { ThemeToggle } from './theme.tsx';
+import { useSampleArrival } from './scroll-motion.ts';
 import { LandingVisual } from './landing-motion.tsx';
 import { StudioOptions } from './studio-options.tsx';
 import { initialPrompt, scenes } from './fixtures.ts';
@@ -32,9 +34,10 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
 
 
 function Landing() {
+  const samples = useSampleArrival();
   return <div className="landing">
     <header className="landing-header">
-      <Brand />
+      <div className="brand-tools"><Brand /><ThemeToggle /></div>
       <nav aria-label="بخش‌های نارگیل">
         <a href="#samples">نمونه‌ها</a>
         <a href="#about">درباره</a>
@@ -53,13 +56,13 @@ function Landing() {
       </section>
       <section id="samples" className="landing-samples" aria-labelledby="sample-title">
         <div className="section-title"><h2 id="sample-title" tabIndex={-1}>از یک ایده، دو خروجی</h2><span><ArrowDown size={19} /></span></div>
-        <div className="sample-grid">
-          <article className="sample"><img src={asset(scenes.whole.photo)} alt={scenes.whole.alt} loading="lazy" />
+        <div className="sample-grid" ref={samples}>
+          <div className="sample-slot"><article className="sample"><img src={asset(scenes.whole.photo)} alt={scenes.whole.alt} loading="lazy" />
             <a href="#studio/image"><ImageIcon size={19} /><span>نمونهٔ تصویر</span><ArrowLeft size={18} /></a>
-          </article>
-          <article className="sample"><Clip scene="slices" />
+          </article></div>
+          <div className="sample-slot"><article className="sample"><Clip scene="slices" />
             <a href="#studio/video"><PlaySquare size={19} /><span>نمونهٔ ویدیو</span><ArrowLeft size={18} /></a>
-          </article>
+          </article></div>
         </div>
       </section>
       <section id="about" className="about" aria-labelledby="about-title">
@@ -83,7 +86,7 @@ const navItems = [
 
 function StudioNavigation({ view, balance }: { view: StudioView; balance: number }) {
   return <aside className="studio-sidebar">
-    <Brand />
+    <div className="brand-tools"><Brand /><ThemeToggle /></div>
     <nav aria-label="بخش‌های استودیو">
       {navItems.map(({ view: value, label, Icon }) =>
         <a key={value} href={'#studio/' + value} aria-current={view === value ? 'page' : undefined}
