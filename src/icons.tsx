@@ -18,6 +18,7 @@ export const Check = glyph(<path d="m5.5 12 4.2 4 8.8-8.5" />);
 export const X = glyph(<path d="m6.5 6.5 11 11m0-11-11 11" />);
 export const Play = glyph(<path d="M8 5.7c-.6-.3-1 .1-1 .7v11.2c0 .6.4 1 1 .7l10-5.7c.5-.3.5-.9 0-1.2Z" />);
 export const Pause = glyph(<path d="M9 6v12m6-12v12" />);
+export const Replay = glyph(<path d="M5 9.5a7.2 7.2 0 1 1-.3 5.2M4.5 4.7v5.2h5.2" />);
 export const ImageIcon = glyph(<><rect x="3" y="3.4" width="18" height="17.2" rx="4" /><path d="M4.6 17.5 9 13l3.1 3 2.9-4 4.7 5.5" /><path d="M8.5 8.8c.8-1.4 2.3-1.6 3.1-.1-.8 1.2-2.3 1.4-3.1.1Z" /></>);
 export const PlaySquare = glyph(<><rect x="3" y="3.4" width="18" height="17.2" rx="4" /><path d="M10 8.3v7.4l6.1-3.7Z" /></>);
 export const Folder = glyph(<path d="M6.1 19.4h11.8c1.9 0 3.1-1.3 3.1-3.2V9.5c0-1.7-1-2.7-2.7-2.7h-5.9l-1.5-1.6a2 2 0 0 0-1.5-.6H5.8C4 4.6 3 5.7 3 7.4v8.8c0 1.9 1.2 3.2 3.1 3.2Z" />);
