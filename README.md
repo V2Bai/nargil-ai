@@ -1,22 +1,18 @@
 # نارگیل | Nargil AI
 
-Standalone Persian, offline Studio demo. Requirements are Node 22.12+ or 24 and npm.
+A Persian-first, offline sample of a creative studio. Try a text-to-image,
+text-to-video or first-frame-to-video draft. Estimate and confirmation are separate.
+The illustrations and clips are bundled samples. The balance is fictional.
+No sign-in, provider, billing or network API is required.
 
-```sh
-npm ci
-npm test
-npm run build
-npm run preview
-```
+Open the project site at its root. The landing sections and Studio views use hash
+links so direct links and refreshes work on static hosting, including `/nargil-ai/`.
+The browser stores only the example balance and recent output selections. Prompt text
+and pending runs are kept in memory.
 
-Vite writes a ready-to-serve export to `dist/`. The deployable root contains
-`index.html`, `.nojekyll` and all required assets. Asset paths are relative and
-hash navigation keeps deep links available on Pages. The local Vite preview uses
-`/nargil-ai/`. For Pages, use a dedicated branch containing **only** the files
-inside `dist/`, then select **Deploy from a branch** and that branch's root in
-Settings → Pages.
+## Assets and notices
 
-`src/domain.ts`, `src/demo.ts`, and `src/fixtures.ts` hold platform-neutral
-types, example assets and rules. React owns routing, interactions, presentation,
-persistence and the progress animation. Runtime and artwork notices are in
-`public/`.
+The coconut photographs were generated for this demo. The clips are silent
+six-second motion studies made from those photographs. They are included for
+use and redistribution with the demo. `licenses/` includes the third-party
+notices for Vazirmatn (SIL OFL), Lucide (ISC), React, React DOM and Scheduler (MIT).
